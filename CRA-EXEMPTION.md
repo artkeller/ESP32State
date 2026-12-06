@@ -22,7 +22,7 @@ The Project is:
 
 ## 2. Legal Basis for Open-Source Libraries
 
-Unlike documentation-only repositories, `ESP32State` contains executable C++ source code (a C++17 Header-Only Library). The CRA explicitly regulates how open-source software developed by private individuals is treated:
+Unlike documentation-only repositories, `ESP32State` contains executable C++ source code (a C++ library for the Arduino core for ESP32). The CRA explicitly regulates how open-source software developed by private individuals is treated:
 
 ### 2.1 The "Commercial Activity" Threshold
 The CRA applies **only** to products with digital elements that are made available on the market *in the course of a commercial activity* (Art. 2(1)). 

@@ -1,8 +1,15 @@
 {
   "name": "ESP32State",
-  "version": "2.0.0",
-  "description": "Zero-overhead post-mortem state and reset/wakeup reason analyzer for ESP32, supporting robust boot-state handling.",
-  "keywords": ["esp32", "reset-reason", "wakeup", "deep-sleep", "cra", "cyber-resilience"],
+  "version": "2.3.0",
+  "description": "Declarative boot-state handling for ESP32: reset and wake-up causes as reviewable, testable rules.",
+  "keywords": [
+    "esp32",
+    "reset-reason",
+    "wakeup",
+    "deep-sleep",
+    "cra",
+    "cyber-resilience"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/artkeller/ESP32State.git"
@@ -15,7 +22,13 @@
     }
   ],
   "license": "MIT",
-  "frameworks": ["arduino", "espidf"],
-  "platforms": ["espressif32"],
-  "headers": ["ESP32State.h", "ESP32StateConfig.h", "variants/ESP32State_Capabilities.h"]
+  "frameworks": [
+    "arduino"
+  ],
+  "platforms": [
+    "espressif32"
+  ],
+  "headers": [
+    "ESP32State.h"
+  ]
 }

@@ -1,70 +1,43 @@
-# ESP32State – Examples & Use Cases
+# ESP32State – Examples
 
-This example collection demonstrates how the **ESP32State** library works on ESP32 under both the Arduino IDE and PlatformIO.
+Ten sketches, ordered from "first contact" to "boot path of a product". Each one starts from a situation that goes wrong with hand-written boot logic in `setup()`, and solves it with a few rules.
 
----
+Every sketch explains itself in its header: **the situation**, **what it shows**, **how to try it**.
 
-## Overview of the examples
+## The ten levels
 
-> **Note:** The example names below do not currently match the actual folder names under `examples/` (e.g. this section says `01_BasicStartupAnalysis`, the actual folder is `01_BasicUsage`). This table describes the intended example set; the folder names need to be reconciled with it.
+| Level | Example | The situation | Library features | You need |
+| --- | --- | --- | --- | --- |
+| 1 | [01_HowDidIGetHere](./01_HowDidIGetHere/) | `setup()` cannot tell power-on, restart, sleep and crash apart | rules, default handler, `HAL::getResetReason()` | board |
+| 2 | [02_BootRulesFile](./02_BootRulesFile/) | Sensor node calibrates on every wake-up – or never again after a power cut | rules in their own file, named conditions and actions | board |
+| 3 | [03_WhoWokeMe](./03_WhoWokeMe/) | Doorbell cannot tell button from heartbeat timer; sketch breaks on the next chip | `HAL::getWakeupCause()`, `HAL::armPinWakeup()`, `HAL::wokenByPin()`, `ESP32STATE_HAS_PIN_WAKEUP` | board, push button, 10 k resistor |
+| 4 | [04_FactoryResetButton](./04_FactoryResetButton/) | Jammed button plus watchdog reset wipes the configuration | combined conditions, rule order | board, jumper wire |
+| 5 | [05_BootLoopBreaker](./05_BootLoopBreaker/) | Endless crash loop in the field | state in NVS, order-dependent rules, safe mode | board |
+| 6 | [06_BrownoutBackoff](./06_BrownoutBackoff/) | Weak battery, radio on, brownout, repeat | validated `RTC_NOINIT_ATTR` memory, self-healing back-off | board |
+| 7 | [07_BlackBoxRecorder](./07_BlackBoxRecorder/) | The crash happened when no serial cable was attached | `configure()` with a custom `Print` target, log levels, prefix, `ESP32STATE_DISABLE_LOGGING` | board |
+| 8 | [08_DecisionMatrix](./08_DecisionMatrix/) | Boot paths that nobody can provoke are never tested | dry run with injected start causes, `addCondition()`, default handler as gap detector | board |
+| 9 | [09_PreflightGates](./09_PreflightGates/) | The environment changed during sleep | several analyzers, default handler as "all clear", optional rules via `addCondition()` | board |
+| 10 | [10_FieldDeviceReference](./10_FieldDeviceReference/) | Support, development and audit ask why devices restart | everything above as one structure, version-guarded classification of all reset reasons | board |
 
-### Basic & Core Features
-* **[01_BasicStartupAnalysis](./01_BasicStartupAnalysis/)**: Minimal integration. Shows how instantiation and evaluation of direct reset conditions work in `setup()`.
-* **[02_ConditionsInFile](./02_ConditionsInFile/)**: Moving `ConditionPair` vectors into their own header files for better code structure.
-* **[03_DynamicConditions](./03_DynamicConditions/)**: Flexibly adding new conditions at runtime via `analyzer.addCondition()`.
-* **[04_CustomLogger](./04_CustomLogger/)**: Configuring the internal logger (`LogLevel::VERBOSE`, `LogLevel::ERROR`) and redirecting to alternative serial interfaces.
-* **[05_AnalysisResultEvaluation](./05_AnalysisResultEvaluation/)**: Evaluating the `ESP32State::AnalysisResult` structure (number of rules evaluated, rules matched, execution time).
+## Suggested path
 
-### Advanced State & System Tracking
-* **[06_PersistentErrorHandling](./06_PersistentErrorHandling/)**: Storing and evaluating error counters in NVS (Non-Volatile Storage) across reboots.
-* **[07_DeepSleepRTCTracking](./07_DeepSleepRTCTracking/)**: Using `RTC_DATA_ATTR` in RTC SRAM to track deep-sleep cycles and threshold-based actions.
-* **[08_EnvironmentConditions](./08_EnvironmentConditions/)**: Monitoring hardware parameter thresholds (voltage, internal temperature, brownout history).
-* **[09_SafetyAndSecurity](./09_SafetyAndSecurity/)**: Checking critical system faults such as task watchdog (TWDT), interrupt watchdog (IWDT), and hardware exceptions.
-* **[10_ComprehensiveConditions](./10_ComprehensiveConditions/)**: A complete reference of all ESP-IDF reset and sleep-wakeup causes, using two parallel `ESP32State` instances.
+* **Ten minutes:** 1, then 2. You have seen the whole idea.
+* **Battery devices:** 3, 6, 9.
+* **Devices that must not brick themselves:** 4, 5.
+* **Maintenance, test and audit:** 7, 8, 10.
 
----
+## Running an example
 
-## Using it in the Arduino IDE
+**Arduino IDE** – **File → Examples → ESP32State**, pick a level, select your board, open the Serial Monitor at **115200 baud**.
 
-1. Open the Arduino IDE.
-2. Go to **File → Examples → ESP32State**.
-3. Select the example you want (e.g. `01_BasicStartupAnalysis`).
-4. Select your ESP32 board as the target (ESP32, ESP32-S2, ESP32-S3, ESP32-C3, etc.).
-5. Open the **Serial Monitor** at a baud rate of `115200`.
+**PlatformIO** – copy the example folder's files into `src/` of a project that has `ESP32State` in `lib_deps`.
 
----
+Where an example reads a key ("type `c` + Enter"), set the Serial Monitor to send a line ending or just press Enter after the letter.
 
-## Hardware & chip compatibility
+## Conventions used in all examples
 
-* The examples use the native ESP-IDF API functions (`esp_reset_reason()`, `esp_sleep_get_wakeup_cause()`).
-* **Extended reset reasons** (e.g. `ESP_RST_USB`, `ESP_RST_PWR_GLITCH`) are automatically hidden on older ESP32 chips via preprocessor guards (`#ifndef CONFIG_IDF_TARGET_ESP32`) to avoid compile errors.
-
----
-
-## Quick start (code snippet)
-
-```cpp
-#include <Arduino.h>
-#include <ESP32State.h>
-
-void setup() {
-    Serial.begin(115200);
-    delay(1000);
-
-    // Configure the logger
-    ESP32State::configure(&Serial, ESP32State::LogLevel::INFO);
-
-    // Create an analyzer with an inline condition
-    ESP32State analyzer({
-        {
-            []() { return esp_reset_reason() == ESP_RST_POWERON; },
-            []() { ESP32STATE_LOG(ESP32State::LogLevel::INFO, "System started via power-on."); }
-        }
-    });
-
-    // Run the analysis
-    ESP32State::AnalysisResult result = analyzer.analyze();
-}
-
-void loop() {}
-```
+* Chip access goes through `ESP32State::HAL`, never through raw ESP-IDF calls in a rule.
+* Chip and ESP-IDF differences are guarded with the generated `ESP32STATE_HAS_*` macros only.
+* No sketch waits for the serial port forever. A field device without a USB host must still start.
+* Conditions read state and change nothing. Actions do one thing.
+* Pin numbers and thresholds are constants at the top of the file that uses them.
